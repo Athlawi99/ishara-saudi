@@ -193,8 +193,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .phead h2{font:700 22px Readex,system-ui,sans-serif;color:var(--blue)}
 .view.narrow{max-width:560px;margin:0 auto}
 .v-home .only-deaf,.v-deaf .only-home{display:none!important}
-.v-prefs .dock,.v-feedback .dock,.v-log .dock{display:none}
-.v-prefs,.v-feedback,.v-log{padding-bottom:30px}
+.v-prefs .dock,.v-feedback .dock,.v-log .dock,.v-survey .dock{display:none}
+.v-prefs,.v-feedback,.v-log,.v-survey{padding-bottom:30px}
 .convo{margin-top:22px}
 .cell .add{display:block}
 
@@ -208,6 +208,28 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   .shot{height:min(38vh,400px)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* survey */
+.sv-link{margin:0 0 6px}
+#fb .sv-go{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.sv-prog{height:6px;background:var(--rule);border-radius:3px;overflow:hidden;margin:2px 0 8px}
+.sv-prog i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+.sv-step{font-size:13px;color:var(--muted);margin:0 0 6px}
+#svBody h3{font:700 19px Readex,system-ui,sans-serif;color:var(--ink);margin:6px 0 4px}
+#svBody .lead{font-size:15px;color:var(--muted);margin:0 0 12px}
+#svBody ul.pts{margin:0 0 14px;padding:0 18px 0 0;font-size:15px;line-height:1.9}
+.sv-q{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px}
+.sv-q.sv-miss{border-color:var(--red)}
+.sv-q>p{font:600 16px Readex,system-ui,sans-serif;margin:0 0 10px;color:var(--ink)}
+.sv-q>p b{color:var(--blue);margin-inline-end:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;font:600 15px Readex,system-ui,sans-serif}
+.chips button.sel{background:var(--ink);color:#fff}
+.sv-q .ans .mini{max-width:64px;margin:0 auto}
+.sv-nav{display:flex;gap:10px;justify-content:space-between;padding:6px 0 24px}
+.sv-nav .btn{min-width:110px;min-height:48px;font-size:15px}
+.sv-done{text-align:center;padding:24px 0}
+.sv-done .mini.big{margin-bottom:12px}
+.sv-err{color:var(--red);font-size:14px;min-height:20px;margin:0 0 6px}
 </style>
 </head>
 <body class="v-home">
@@ -284,11 +306,20 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 
 <section class="view narrow" id="v-feedback" hidden>
   <div class="phead"><a class="btn" href="#">رجوع</a><h2>آراء المجرّبين</h2></div>
+  <a class="btn pri sv-link" href="#survey">الاستبانة الكاملة (5 دقائق)</a>
   <h3 class="sub">من كل الأجهزة</h3>
   <ol class="dlist" id="fbAll"></ol>
   <h3 class="sub">من هذا الجهاز</h3>
   <ol class="dlist" id="fbStats"></ol>
   <p class="hint" id="fbEmpty">لا توجد آراء بعد. تُحفظ الآراء على هذا الجهاز فقط.</p>
+</section>
+
+<section class="view narrow" id="v-survey" hidden>
+  <div class="phead"><a class="btn" href="#">رجوع</a><h2>استبانة تقويم «إشارة»</h2></div>
+  <div class="sv-prog" aria-hidden="true"><i id="svBar"></i></div>
+  <p class="sv-step" id="svStep"></p>
+  <div id="svBody"></div>
+  <div class="sv-nav"><button class="btn" id="svBack">السابق</button><button class="btn pri" id="svNext">التالي</button></div>
 </section>
 
 <section class="view narrow" id="v-log" hidden>
@@ -334,6 +365,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <p class="q">هل التجربة جيدة؟</p>
   <div class="ans" data-k="good"><button data-v="جيدة"><span class="mini" data-sign="2-0548" aria-hidden="true"></span>جيدة</button><button data-v="متوسطة"><span class="mini" data-sign="1-1246" aria-hidden="true"></span>متوسطة</button><button data-v="ضعيفة"><span class="mini" data-sign="1-1170" aria-hidden="true"></span>ضعيفة</button></div>
   <button class="go" id="fbSave">حفظ الرأي</button>
+  <button class="go sv-go" id="fbSurvey">عندك 5 دقائق؟ أجب عن الاستبانة الكاملة</button>
   <button class="go" id="fbClose">إغلاق</button>
 </div></div>
 <div id="card" hidden><div><p>مرحباً، أنا أصم وأستخدم لغة الإشارة.<br>من فضلك تكلّم ببطء، وبكلمات بسيطة وواضحة.</p><button id="cardClose">إغلاق</button></div></div>
@@ -550,8 +582,67 @@ function fillMini(){
     els.forEach(e=>{if(e._f.length>1){e._k=(e._k+1)%e._f.length;e.firstChild.src=e._f[e._k]}})},1100);
 }
 
+
+/* the full survey (from the researcher's form): consent, five background questions, then twelve statements in four parts.
+   Answers are scored نعم=3، إلى حد ما=2، لا=1 and go to their own table; the server stamps time, browser and a coded network mark. */
+const SV_URL='https://cywbzwtjushufwfhdqhs.supabase.co/rest/v1/ishara_survey';
+const SV_BG=[['hearing','حالة السمع',['أصم','ضعيف سمع']],['gender','الجنس',['ذكر','أنثى']],['age','العمر',['أقل من 18','18–25','26–35','أكثر من 35']],['sign_level','معرفتك بلغة الإشارة السعودية',['ممتازة','متوسطة','ضعيفة']],['reading','قراءتك للنص العربي',['ممتازة','متوسطة','ضعيفة']]];
+const SV_AX=[['وضوح الإشارات',['صور الإشارات واضحة.','أفهم حركة الإشارة من الصور والأسهم.','الإشارات في التطبيق هي التي أعرفها.']],
+ ['فهم الكلام',['فهمت كلام المتحدث من الإشارات.','ترتيب الإشارات يساعدني على فهم الجملة.','أفهم الكلمة عندما تظهر بأبجدية الأصابع.']],
+ ['سهولة الاستخدام',['استخدام التطبيق سهل.','أجد الإشارة التي أريدها في المكتبة بسهولة.','أستطيع استخدام التطبيق دون مساعدة.']],
+ ['الفائدة والرضا',['يساعدني التطبيق على التواصل مع السامعين.','أرغب في استخدام التطبيق مرة أخرى.','أنصح أصدقائي باستخدام التطبيق.']]];
+const SV_ANS=[[3,'نعم','1-0047'],[2,'إلى حد ما','1-1289'],[1,'لا','2-1251']];
+let sv={step:0,a:{}},svPend=store.get('ishara-sv-pending',[]);
+async function svSend(){
+  if(!svPend.length||!navigator.onLine)return;const left=[];
+  for(const p of svPend){try{const r=await fetch(SV_URL,{method:'POST',headers:{...FB_H,Prefer:'return=minimal'},body:JSON.stringify(p)});if(!r.ok)left.push(p)}catch(e){left.push(p)}}
+  svPend=left;store.set('ishara-sv-pending',svPend);
+}
+addEventListener('online',svSend);svSend();
+const miniOf=id=>{const s=SIGNS.find(x=>x.id===id);return s?`<span class="mini" data-f="${esc(s.frames.join('|'))}"><img src="${esc(s.frames[0])}" alt=""></span>`:''};
+let svT=null;
+function svAnimate(){clearInterval(svT);const els=[...document.querySelectorAll('#svBody .mini')].filter(e=>e.dataset.f.includes('|'));
+  if(!els.length)return;els.forEach(e=>{e._f=e.dataset.f.split('|');e._k=0});
+  svT=setInterval(()=>{if(view!=='survey'){clearInterval(svT);return}els.forEach(e=>{e._k=(e._k+1)%e._f.length;e.firstChild.src=e._f[e._k]})},1100)}
+function svQ(k,label,html,n){return `<div class="sv-q" data-q="${k}"><p>${n?`<b>${n}</b>`:''}${esc(label)}</p>${html}</div>`}
+const svLbl=o=>o.replace(/^(\d+)–(\d+)$/,'من $1 إلى $2');
+function svChips(k,opts){return `<div class="chips" data-k="${k}">${opts.map(o=>`<button data-v="${esc(o)}" class="${sv.a[k]===o?'sel':''}">${esc(svLbl(o))}</button>`).join('')}</div>`}
+function svScale(k){return `<div class="ans" data-k="${k}">${SV_ANS.map(([v,t,id])=>`<button data-v="${v}" class="${sv.a[k]==v?'sel':''}">${miniOf(id)}${t}</button>`).join('')}</div>`}
+function svRender(){
+  const st=sv.step,total=5;let h='';
+  $('svErr')&&($('svErr').textContent='');
+  $('svBar').style.width=(st>=6?100:Math.round(st/total*100))+'%';
+  $('svStep').textContent=st===0?'':st<=total?`الجزء ${st} من ${total}`:'';
+  $('svBack').hidden=st===0||st>=6;$('svNext').hidden=st>=6;
+  $('svNext').textContent=st===0?'أوافق، لنبدأ':st===total?'إرسال':'التالي';
+  if(st===0){h=`${miniOf('1-1197').replace('class="mini"','class="mini big"')}<h3>نريد رأيك في «إشارة»</h3><p class="lead">رأيك يساعدنا على تحسين التطبيق.</p><ul class="pts">
+<li>مشاركتك اختيارية، ويمكنك التوقف في أي وقت.</li><li>لا نطلب اسمك، وتُستخدم الإجابات للبحث العلمي فقط.</li>
+<li>نقيّم التطبيق ولا نقيّمك، ولا توجد إجابة صحيحة أو خاطئة.</li><li>جرّب التطبيق أولًا، ثم أجب. تحتاج نحو 5 دقائق.</li>
+<li>يمكنك طلب شرح أي عبارة بلغة الإشارة.</li></ul>`+svQ('consent','هل توافق على المشاركة؟',`<div class="chips" data-k="consent"><button data-v="نعم" class="${sv.a.consent==='نعم'?'sel':''}">نعم</button><button data-v="لا" class="${sv.a.consent==='لا'?'sel':''}">لا</button></div>`)}
+  else if(st===1){h=`<h3>معلومات عامة</h3><p class="lead">اختر إجابة واحدة لكل سؤال.</p>`+SV_BG.map(([k,l,o],i)=>svQ(k,l,svChips(k,o),i+1)).join('')}
+  else if(st<=total){const [name,items]=SV_AX[st-2];h=`<h3>${esc(name)}</h3><p class="lead">اختر إجابة لكل عبارة.</p>`+items.map((t,i)=>{const n=(st-2)*3+i+1;return svQ('q'+n,t,svScale('q'+n),n)}).join('')}
+  else if(st===6){h=`<div class="sv-done">${miniOf('1-0012').replace('class="mini"','class="mini big"')}<h3>شكرًا لمشاركتك</h3><p class="lead">وصلت إجاباتك. ${svPend.length?'ستُرسل تلقائيًا عند الاتصال بالإنترنت.':''}</p><a class="btn pri" href="#">العودة للتطبيق</a></div>`}
+  else {h=`<div class="sv-done"><h3>شكرًا لك</h3><p class="lead">لن نسجّل أي إجابة.</p><a class="btn pri" href="#">العودة للتطبيق</a></div>`}
+  $('svBody').innerHTML='<p class="sv-err" id="svErr"></p>'+h;svAnimate();window.scrollTo(0,0);
+}
+$('svBody').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;const g=b.parentElement,k=g.dataset.k;
+  sv.a[k]=b.dataset.v;g.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));b.closest('.sv-q').classList.remove('sv-miss');
+  if(k==='consent')$('svNext').textContent=b.dataset.v==='نعم'?'أوافق، لنبدأ':'إنهاء'};
+function svKeys(st){return st===0?['consent']:st===1?SV_BG.map(x=>x[0]):[1,2,3].map(i=>'q'+((st-2)*3+i))}
+$('svNext').onclick=()=>{
+  const miss=svKeys(sv.step).filter(k=>!sv.a[k]);
+  if(miss.length){miss.forEach(k=>{const q=document.querySelector(`.sv-q[data-q="${k}"]`);q&&q.classList.add('sv-miss')});
+    $('svErr').textContent=miss.length===1?'بقي سؤال لم تجب عنه.':miss.length===2?'بقي سؤالان لم تجب عنهما.':`بقيت ${miss.length} أسئلة لم تجب عنها.`;
+    const f=document.querySelector('.sv-q.sv-miss');f&&f.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(sv.step===0&&sv.a.consent==='لا'){sv.step=7;svRender();return}
+  if(sv.step===5){const p={consent:true,device_id:devId};SV_BG.forEach(([k])=>p[k]=sv.a[k]);for(let i=1;i<=12;i++)p['q'+i]=+sv.a['q'+i];
+    svPend.push(p);store.set('ishara-sv-pending',svPend);store.set('ishara-sv-done',Date.now());sv.step=6;svRender();svSend().then(()=>{if(sv.step===6)svRender()});return}
+  sv.step++;svRender()};
+$('svBack').onclick=()=>{if(sv.step>0){sv.step--;svRender()}};
+$('fbSurvey').onclick=()=>{$('fb').hidden=true;location.hash='survey'};
+
 /* pages: home is speaker → deaf; the rest open from buttons */
-const VIEWS=['home','deaf','prefs','feedback','log'];let view='';
+const VIEWS=['home','deaf','prefs','feedback','log','survey'];let view='';
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   if(v===view)return;
@@ -559,6 +650,7 @@ function route(){
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.body.className='v-'+v;view=v;window.scrollTo(0,0);
   if(v==='home'&&cur>=0)show();
   if(v==='feedback')renderAll();
+  if(v==='survey'){if(sv.step>=6)sv={step:0,a:{}};svRender()}
   fitDock();
 }
 addEventListener('hashchange',route);

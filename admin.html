@@ -77,6 +77,7 @@ th{background:var(--ink);color:#fff}
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-t="sug">الاقتراحات<span class="badge" id="pendN" hidden></span></button>
       <button role="tab" aria-selected="false" data-t="fb">آراء المجرّبين</button>
+      <button role="tab" aria-selected="false" data-t="sv">الاستبانة<span class="badge" id="svN" hidden></span></button>
       <button role="tab" aria-selected="false" data-t="done">المعتمدة والمرفوضة</button>
     </div>
     <section id="t-sug">
@@ -88,6 +89,13 @@ th{background:var(--ink);color:#fff}
       <div class="stats" id="fbStats"></div>
       <div class="row"><button class="btn" id="csv">تنزيل الآراء CSV</button><span class="hint">يتضمن وقت الإرسال ونوع الجهاز وبصمة الشبكة لكل رأي</span></div>
       <div class="scroll"><table><thead><tr><th>#</th><th>الوقت</th><th>فهمني؟</th><th>التجربة</th><th>الجهاز</th><th>رقم الجهاز</th><th>بصمة الشبكة</th></tr></thead><tbody id="fbRows"></tbody></table></div>
+    </section>
+    <section id="t-sv" hidden>
+      <div class="stats" id="svStats"></div>
+      <div class="row"><button class="btn" id="svCsv">تنزيل الاستجابات (ملف شيت)</button><span class="hint">يفتح في Excel وGoogle Sheets. نعم = 3، إلى حد ما = 2، لا = 1</span></div>
+      <div class="scroll"><table><thead><tr><th>العبارة</th><th>المحور</th><th>نعم</th><th>إلى حد ما</th><th>لا</th><th>المتوسط</th><th>المستوى</th></tr></thead><tbody id="svItems"></tbody></table></div>
+      <h3 style="margin:16px 0 8px;font-size:15px">كل الاستجابات</h3>
+      <div class="scroll"><table><thead id="svHead"></thead><tbody id="svRows"></tbody></table></div>
     </section>
     <section id="t-done" hidden><div class="list" id="done"></div></section>
   </main>
@@ -116,7 +124,7 @@ function logout(){sess=null;localStorage.removeItem('ishara-admin');$('panel').h
 $('logout').onclick=logout;
 
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;
-  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['sug','fb','done'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)};
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['sug','fb','sv','done'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)};
 
 function card(s,actions){const sign=SIGNS[s.sign_id];
   return `<div class="sug ${s.status!=='pending'?'done':''}">${sign?`<img src="${esc(sign.img)}" alt="">`:`<div class="nosign">${s.kind==='missing'?'لا توجد إشارة':'—'}</div>`}
@@ -149,11 +157,40 @@ $('csv').onclick=()=>{const cols=['id','created_at','understand','good','device_
   const csv='\ufeff'+[cols.join(','),...FB.map(f=>cols.map(k=>'"'+String(f[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='آراء-المجربين.csv';a.click()};
 
+/* survey: twelve statements in four parts, scored 3/2/1; level by the researcher's cut points */
+const AX=[['وضوح الإشارات',['صور الإشارات واضحة.','أفهم حركة الإشارة من الصور والأسهم.','الإشارات في التطبيق هي التي أعرفها.']],['فهم الكلام',['فهمت كلام المتحدث من الإشارات.','ترتيب الإشارات يساعدني على فهم الجملة.','أفهم الكلمة عندما تظهر بأبجدية الأصابع.']],['سهولة الاستخدام',['استخدام التطبيق سهل.','أجد الإشارة التي أريدها في المكتبة بسهولة.','أستطيع استخدام التطبيق دون مساعدة.']],['الفائدة والرضا',['يساعدني التطبيق على التواصل مع السامعين.','أرغب في استخدام التطبيق مرة أخرى.','أنصح أصدقائي باستخدام التطبيق.']]];
+const lvl=m=>m==null?'—':m<=1.66?'منخفض':m<=2.33?'متوسط':'مرتفع';
+const mean=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null};
+const f2=m=>m==null?'—':m.toFixed(2);
+let SV=[];
+const SVC=[['id','م'],['created_at','الوقت'],['hearing','حالة السمع'],['gender','الجنس'],['age','العمر'],['sign_level','لغة الإشارة'],['reading','قراءة العربية'],...Array.from({length:12},(_,i)=>['q'+(i+1),'ع'+(i+1)]),['ax1','وضوح الإشارات'],['ax2','فهم الكلام'],['ax3','سهولة الاستخدام'],['ax4','الفائدة والرضا'],['all','المتوسط العام'],['dev','الجهاز'],['device_id','رقم الجهاز'],['ip_hash','بصمة الشبكة']];
+function svRow(r){const o={...r,created_at:dt(r.created_at),dev:device(r.user_agent)};
+  [0,1,2,3].forEach(a=>o['ax'+(a+1)]=f2(mean([1,2,3].map(i=>r['q'+(a*3+i)]))));o.all=f2(mean(Array.from({length:12},(_,i)=>r['q'+(i+1)])));return o}
+async function loadSv(){
+  try{SV=await api('ishara_survey?select=*&order=created_at.desc')}catch(e){$('svStats').innerHTML='<div class="stat">جدول الاستبانة غير جاهز بعد في قاعدة البيانات.</div>';return}
+  const seen=+localStorage.getItem('ishara-admin-sv-seen')||0,nw=SV.filter(r=>r.id>seen).length;
+  $('svN').hidden=!nw;$('svN').textContent=nw;
+  const devs=new Set(SV.map(r=>r.device_id||r.ip_hash)).size,nets=new Set(SV.map(r=>r.ip_hash).filter(Boolean)).size;
+  const axm=[0,1,2,3].map(a=>mean(SV.flatMap(r=>[1,2,3].map(i=>r['q'+(a*3+i)])))),all=mean(SV.flatMap(r=>Array.from({length:12},(_,i)=>r['q'+(i+1)])));
+  const cnt=(k,v)=>SV.filter(r=>r[k]===v).length;
+  $('svStats').innerHTML=`<div class="stat">عدد الاستجابات<br><b>${SV.length}</b><div class="hint">من ${devs} جهاز و${nets} شبكة مختلفة</div></div>
+  <div class="stat">المتوسط العام<br><b>${f2(all)}</b><div class="hint">${lvl(all)} (من 3)</div></div>
+  ${AX.map(([n],a)=>`<div class="stat">${n}<br><b>${f2(axm[a])}</b><div class="hint">${lvl(axm[a])}</div></div>`).join('')}
+  <div class="stat">المشاركون<div class="hint">أصم ${cnt('hearing','أصم')} · ضعيف سمع ${cnt('hearing','ضعيف سمع')}<br>ذكر ${cnt('gender','ذكر')} · أنثى ${cnt('gender','أنثى')}</div></div>`;
+  $('svItems').innerHTML=AX.flatMap(([n,items],a)=>items.map((t,i)=>{const k='q'+(a*3+i+1),v=SV.map(r=>r[k]),m=mean(v);
+    return `<tr><td>${a*3+i+1}. ${esc(t)}</td><td>${n}</td><td>${v.filter(x=>x===3).length}</td><td>${v.filter(x=>x===2).length}</td><td>${v.filter(x=>x===1).length}</td><td>${f2(m)}</td><td>${lvl(m)}</td></tr>`})).join('');
+  $('svHead').innerHTML='<tr>'+SVC.map(c=>`<th>${c[1]}</th>`).join('')+'</tr>';
+  $('svRows').innerHTML=SV.map(r=>{const o=svRow(r);return '<tr>'+SVC.map(([k])=>`<td>${esc(k==='device_id'?(o[k]||'').slice(0,8):o[k]??'')}</td>`).join('')+'</tr>'}).join('')||`<tr><td colspan="${SVC.length}">لا توجد استجابات بعد.</td></tr>`}
+document.querySelector('[data-t="sv"]').addEventListener('click',()=>{if(SV.length){localStorage.setItem('ishara-admin-sv-seen',Math.max(...SV.map(r=>r.id)));$('svN').hidden=true}});
+$('svCsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\ufeff'+[SVC.map(c=>q(c[1])).join(','),...SV.slice().reverse().map(r=>{const o=svRow(r);o.created_at=new Date(r.created_at).toLocaleString('sv-SE',{timeZone:'Asia/Riyadh'}).slice(0,16);return SVC.map(([k])=>q(k==='dev'?o.dev+' — '+(r.user_agent||''):o[k])).join(',')})].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='استجابات-استبانة-إشارة.csv';a.click()};
+
 async function start(){$('loginForm').hidden=true;$('panel').hidden=false;$('logout').hidden=false;
   try{if(!Object.keys(SIGNS).length){const d=await fetch('lib.json').then(r=>r.json());d.signs.forEach(s=>SIGNS[s.id]={ar:s.ar,img:'frames/'+s.f[0]})}
-    await Promise.all([loadSug(),loadFb()])}catch(err){if(/401|403|الجلسة/.test(err.message)){logout();$('loginErr').textContent='سجّل الدخول من جديد.'}else alertBox('تعذّر التحميل: '+err.message)}}
+    await Promise.all([loadSug(),loadFb(),loadSv()])}catch(err){if(/401|403|الجلسة/.test(err.message)){logout();$('loginErr').textContent='سجّل الدخول من جديد.'}else alertBox('تعذّر التحميل: '+err.message)}}
 if(sess)start();
-setInterval(()=>{if(sess&&!document.hidden)loadSug().catch(()=>{})},60000);
+setInterval(()=>{if(sess&&!document.hidden){loadSug().catch(()=>{});loadSv().catch(()=>{})}},60000);
 }
 </script>
 </body>
