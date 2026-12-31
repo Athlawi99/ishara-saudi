@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>إشارة</title>
+<meta name="claude:search" content="تطبيق ويب عربي يترجم بين الصم والمتحدثين بلغة الإشارة السعودية. الأصم يختار الإشارات من مكتبة مصورة ليكوّن جملة تُعرض أو تُنطق، والمتحدث يكتب فتظهر الإشارات بالصور. واجهة بيضاء بخطوط مسطرة وأزرار زرقاء وحمراء.">
+<meta name="theme-color" content="#1B47A8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/readex-pro-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/readex-pro-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Readex,system-ui,sans-serif;src:url(fonts/readex-pro-arabic-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Readex,system-ui,sans-serif;src:url(fonts/readex-pro-arabic-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Readex,system-ui,sans-serif;src:url(fonts/readex-pro-arabic-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--ink:#14213D;--blue:#1B47A8;--red:#C8102E;--line:#D5DDEC;--rule:#E8EEF8;--muted:#4A5675;--paper:#FBFCFE;--dock:150px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 Readex,system-ui,sans-serif;background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% 34px;min-height:100vh;padding-bottom:calc(var(--dock) + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.app{max-width:1120px;margin:0 auto;padding:0 14px}
+
+/* header */
+.top{display:flex;align-items:flex-end;gap:10px;padding:16px 4px 8px}
+.top h1{font:700 26px/1 Readex,system-ui,sans-serif;color:var(--blue);letter-spacing:-.5px;white-space:nowrap}
+.top h1 span{color:var(--red)}
+.top p{font-size:14px;color:var(--muted);line-height:1.45;flex:1}
+.menu{flex:none;align-self:center;height:40px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;font:600 13px Readex,system-ui,sans-serif;white-space:nowrap}
+.bt{display:flex;gap:8px;padding:0 4px 12px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 12px;border-radius:8px;background:#fff;color:var(--blue);border:1.5px solid var(--blue);font:600 13px Readex,system-ui,sans-serif;white-space:nowrap}
+.bt #cardBtn{background:var(--red);border-color:var(--red);color:#fff;margin-inline-start:auto}
+
+/* mode tabs */
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff;margin:0 0 14px}
+.tabs button{min-height:48px;font:600 14px Readex,system-ui,sans-serif;padding:4px 8px;line-height:1.3}
+.tabs button+button{border-inline-start:1.5px solid var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+
+/* stage */
+.stage{background:#fff;border-radius:6px;box-shadow:0 0 0 1.5px var(--line);overflow:hidden;position:relative}
+.shot{position:relative;height:clamp(240px,42vh,460px);background:#fff}
+.layer{position:absolute;inset:0;opacity:0;transition:opacity .25s;pointer-events:none}
+.layer.show{opacity:1;pointer-events:auto}
+.layer img{width:100%;height:100%;object-fit:contain;display:block}
+.miss{height:100%;display:grid;place-content:center;text-align:center;gap:6px;padding:16px}
+.miss b{font:700 28px/1.2 Readex,system-ui,sans-serif;color:var(--ink)}
+.miss .demo{justify-self:center;margin-top:10px;min-height:44px}
+.ctrl[hidden]{display:none!important}
+.miss small{font-size:14px;color:var(--muted)}
+.count{position:absolute;top:10px;inset-inline-start:10px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 9px;font:600 13px Readex,system-ui,sans-serif;z-index:2}
+.count:empty{display:none}
+.steps{position:absolute;bottom:8px;inset-inline-end:10px;display:flex;gap:5px;z-index:2}
+.steps i{width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--blue);font:600 12px/19px Readex,system-ui,sans-serif;text-align:center;color:var(--blue);font-style:normal}
+.steps i.on{background:var(--blue);color:#fff}
+.bar{border-top:3px solid var(--blue);padding:8px 14px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bar b{font:700 28px/1.15 Readex,system-ui,sans-serif}
+.bar i{font-style:normal;font-size:13px;color:var(--muted);direction:ltr;text-align:left}
+.desc{padding:0 14px 12px;font-size:15px;color:var(--muted);line-height:1.7}
+.dots{display:flex;gap:6px;justify-content:center;padding:10px;flex-wrap:wrap}
+.dots i{width:9px;height:9px;border-radius:50%;background:#C9D3E6}
+.dots i.on{background:var(--red);width:24px;border-radius:5px}
+.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ctrl button{min-height:50px;border-radius:8px;background:#fff;border:1.5px solid var(--ink);font:600 14px Readex,system-ui,sans-serif;white-space:nowrap;padding:0 6px}
+.ctrl #play{background:var(--blue);border-color:var(--blue);color:#fff}
+.ctrl #latest{grid-column:1/-1;background:#FFF2F4;border-color:var(--red);color:var(--red)}
+.strip{display:flex;gap:6px;flex-wrap:wrap;padding:14px 0 4px}
+.chip{font:600 14px Readex,system-ui,sans-serif;padding:4px 10px;border-bottom:3px solid var(--blue);min-height:40px;background:transparent}
+.chip.cur{background:var(--blue);color:#fff;border-radius:6px 6px 0 0}
+.chip.no{border-bottom-style:dotted;border-color:#9AA6C0;color:#6A7593}
+
+/* sections */
+h2{font:700 19px/1.3 Readex,system-ui,sans-serif}
+.sec{margin-top:26px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.hint{font-size:14px;color:var(--muted)}
+#hist{list-style:none;display:grid;gap:8px}
+#hist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;background:#fff;border:1.5px solid var(--line);border-inline-start:5px solid var(--line);border-radius:6px;padding:10px 12px;min-height:52px}
+#hist .now button{border-inline-start-color:var(--blue)}
+#hist .wait button{border-inline-start-color:var(--red)}
+#hist small{font-size:12.5px;color:var(--muted);white-space:nowrap}
+#hist .now small{color:var(--blue);font-weight:600}
+
+/* library */
+.search{width:100%;min-height:50px;border:1.5px solid var(--ink);border-radius:8px;padding:0 14px;background:#fff;font-size:16px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:thin}
+.cats .chip{white-space:nowrap;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cell{background:#fff;border-radius:6px;box-shadow:0 0 0 1.5px var(--line);overflow:hidden;text-align:start;display:flex;flex-direction:column;position:relative}
+.cell img{width:100%;aspect-ratio:450/490;object-fit:contain;background:#fff;display:block}
+.cell span{border-top:3px solid var(--blue);padding:6px 10px 8px;font:600 15px/1.35 Readex,system-ui,sans-serif;flex:1}
+.cell em{position:absolute;top:6px;inset-inline-start:6px;font:600 11px Readex,system-ui,sans-serif;font-style:normal;background:#FFF2F4;color:var(--red);border-radius:4px;padding:0 6px}
+.cell .add{position:absolute;top:6px;inset-inline-end:6px;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font:700 22px/34px Readex,system-ui,sans-serif;text-align:center;display:none}
+.cell.picked{box-shadow:0 0 0 3px var(--red)}
+.more{display:block;margin:14px auto 0}
+.note{margin:30px 0 20px;font-size:13px;color:var(--muted);border-top:1.5px solid var(--line);padding-top:12px}
+
+/* dock */
+.dock{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1.5px solid var(--line);padding:10px 0 calc(14px + env(safe-area-inset-bottom));z-index:20}
+.dock .in{max-width:1120px;margin:0 auto;padding:0 14px}
+.st{display:flex;gap:8px;align-items:center;margin-bottom:8px;min-height:24px}
+.state{flex:none;font:600 13px Readex,system-ui,sans-serif;border-radius:6px;padding:0 9px;background:#E6EAF2;color:var(--muted)}
+.state.listen{background:var(--red);color:#fff}
+.state.listen::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-inline-end:6px;animation:blink 1s infinite}
+.state.work{background:var(--blue);color:#fff}
+.lang{margin-inline-start:auto;flex:none;min-height:32px;padding:0 10px;border:1.5px solid var(--blue);border-radius:6px;color:var(--blue);font:600 13px Readex,system-ui,sans-serif;background:#fff}
+#hint{font:600 13.5px Readex,system-ui,sans-serif;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.listening #hint{color:var(--red)}
+.row{display:flex;gap:8px;align-items:center}
+#mic{width:62px;height:62px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}
+#mic svg{width:28px;height:28px;fill:currentColor}
+#mic.on{animation:ring 1.3s infinite}
+#txt{flex:1;border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;font-size:16px;line-height:1.5;height:62px;resize:none;background:#fff}
+#go{background:var(--blue);color:#fff;border-radius:8px;height:62px;padding:0 16px;font:600 15px Readex,system-ui,sans-serif}
+/* deaf tray */
+.tray{display:flex;gap:6px;flex-wrap:wrap;min-height:44px;align-items:center;margin-bottom:8px;max-height:96px;overflow:auto}
+.tray .chip{border-bottom-color:var(--red)}
+.tray .chip::after{content:" ×";color:var(--red)}
+.tray p{font-size:14px;color:var(--muted)}
+.racts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.racts #undo,.racts #clr{min-height:44px}
+.racts button{min-height:50px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;font:600 13.5px Readex,system-ui,sans-serif;padding:0 4px}
+.racts #say{background:var(--red);border-color:var(--red);color:#fff}
+.racts #showBtn{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(20,33,61,.45);z-index:40}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(400px,90vw);background:var(--paper);background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% 34px;z-index:41;overflow:auto;padding:16px 16px 40px;border-inline-end:3px solid var(--blue);animation:slide .25s ease-out}
+.drawer .sec{margin-top:22px}
+.drawer .sec:first-of-type{margin-top:10px}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.dh b{font:700 22px Readex,system-ui,sans-serif;color:var(--blue)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;min-height:52px;font-size:15px}
+.opt input[type=checkbox]{width:24px;height:24px;accent-color:var(--blue)}
+.opt input[type=range]{flex:1;accent-color:var(--blue)}
+.sub{font:700 16px Readex,system-ui,sans-serif;margin:14px 0 8px;color:var(--ink)}
+.dlist{list-style:none;display:grid;gap:6px;margin-bottom:8px}
+.dlist li{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14.5px;display:flex;justify-content:space-between;gap:10px}
+.dlist b{color:var(--red)}
+
+/* full screens */
+#intro{position:fixed;inset:0;z-index:60;background:var(--blue);color:#fff;display:grid;place-items:center;padding:24px;overflow:auto}
+#intro .modal{max-width:520px}
+#intro h2{font:700 40px/1.2 Readex,system-ui,sans-serif;margin-bottom:18px}
+#intro p{font-size:19px;line-height:1.75;margin-bottom:12px}
+#intro .go{margin-top:18px;width:100%;min-height:58px;border-radius:10px;background:#fff;color:var(--blue);font:700 18px Readex,system-ui,sans-serif}
+#fb{position:fixed;inset:0;z-index:60;background:rgba(20,33,61,.5);display:grid;place-items:center;padding:16px}
+#fb .modal{background:#fff;border-radius:8px;border-top:5px solid var(--blue);width:min(440px,100%);padding:20px}
+#fb h2{color:var(--blue);margin-bottom:8px}
+.q{font:600 16px Readex,system-ui,sans-serif;margin:14px 0 8px}
+.ans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ans button{min-height:52px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;font:600 15px Readex,system-ui,sans-serif}
+.ans button.sel{background:var(--ink);color:#fff}
+.ans button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px}
+.mini{display:block;width:100%;aspect-ratio:1/1;background:#fff;border-radius:6px;overflow:hidden}
+.mini img{width:100%;height:100%;object-fit:contain;display:block}
+.mini.big{width:min(160px,45%);margin:0 auto 6px;border:1.5px solid var(--line)}
+#fb .modal{max-height:94vh;overflow:auto}
+#fb .go{width:100%;min-height:50px;border-radius:8px;margin-top:12px;border:1.5px solid var(--ink);background:#fff;font:600 15px Readex,system-ui,sans-serif}
+#fb #fbSave{background:var(--blue);border-color:var(--blue);color:#fff;margin-top:20px}
+#card,#showOv{position:fixed;inset:0;z-index:70;background:#fff;border-top:14px solid var(--red);display:grid;place-items:center;padding:28px;text-align:center}
+#card p,#bigText{font:700 clamp(28px,7.5vw,58px)/1.5 Readex,system-ui,sans-serif;color:var(--ink)}
+#bigText{color:var(--blue)}
+#card button,#showOv button{margin-top:28px;min-height:54px;padding:0 34px;border-radius:8px;border:1.5px solid var(--ink);font:600 16px Readex,system-ui,sans-serif;background:#fff}
+#showOv small{display:block;font-size:15px;color:var(--muted);margin-bottom:16px}
+
+@keyframes blink{50%{opacity:.2}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(200,16,46,.55)}100%{box-shadow:0 0 0 18px rgba(200,16,46,0)}}
+@keyframes slide{from{transform:translateX(100%)}to{transform:none}}
+
+/* pages */
+.nav{display:flex;gap:8px;padding:0 4px 14px;overflow-x:auto;scrollbar-width:none}.nav .btn{flex:none}
+@media (min-width:700px){.nav{flex-wrap:wrap;overflow:visible}}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn.pri{background:var(--blue);color:#fff}
+.nav #cardBtn{background:var(--red);border-color:var(--red);color:#fff}
+.ptitle{font:700 20px/1.3 Readex,system-ui,sans-serif;color:var(--blue);margin:0 4px 10px}
+.phead{display:flex;align-items:center;gap:12px;padding:16px 0 14px}
+.phead h2{font:700 22px Readex,system-ui,sans-serif;color:var(--blue)}
+.view.narrow{max-width:560px;margin:0 auto}
+.v-home .only-deaf,.v-deaf .only-home{display:none!important}
+.v-prefs .dock,.v-feedback .dock,.v-log .dock{display:none}
+.v-prefs,.v-feedback,.v-log{padding-bottom:30px}
+.convo{margin-top:22px}
+.cell .add{display:block}
+
+@media (min-width:960px){
+  .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+  #main{position:sticky;top:12px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .convo{margin-top:0}
+  .racts{grid-template-columns:1.3fr 1.3fr 1fr 1fr}
+  .top h1{font-size:32px}
+  .shot{height:min(38vh,400px)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="v-home">
+<div class="app">
+
+<!-- home: speaker → deaf, with buttons to the other pages -->
+<section class="view" id="v-home">
+  <header class="top">
+    <h1>إشارة<span>.</span></h1>
+    <p class="tag">تكلّم أو اكتب، وتظهر الجملة بلغة الإشارة السعودية</p>
+  </header>
+  <nav class="nav" aria-label="صفحات الموقع">
+    <a class="btn pri" href="#deaf">من الأصم إلى المتحدث</a>
+    <button class="btn" id="cardBtn">بطاقة المتحدث</button>
+    <button class="btn" id="introBtn">رسالة البداية</button>
+    <button class="btn" id="fbBtn">رأيك في التجربة</button>
+    <a class="btn" href="#prefs">الإعدادات</a>
+    <a class="btn" href="#feedback">آراء المجرّبين</a>
+    <a class="btn" href="#log">كلمات لم نجد لها إشارة</a>
+  </nav>
+  <h2 class="ptitle">من المتحدث إلى الأصم</h2>
+  <div class="cols">
+    <div id="main">
+      <div class="stage" id="stage">
+        <div class="shot" id="shot"><div class="layer" id="L0"></div><div class="layer" id="L1"></div><div class="steps" id="steps"></div><span class="count" id="count"></span></div>
+        <div class="bar" id="bar"><b id="w"></b><i id="we"></i></div>
+        <div class="desc" id="desc" hidden></div>
+      </div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <div class="ctrl">
+        <button id="prev">السابق</button>
+        <button id="play">إيقاف</button>
+        <button id="next">التالي</button>
+        <button id="again">إعادة العبارة</button>
+        <button id="latest" hidden>الأحدث</button>
+      </div>
+      <div class="strip" id="strip"></div>
+    </div>
+    <section class="sec convo">
+      <div class="sec-h"><h2>المحادثة</h2><button class="btn" id="newConvo">محادثة جديدة</button></div>
+      <ol id="hist"></ol>
+      <p class="hint" id="histEmpty">كل عبارة يقولها المتحدث تظهر هنا. اضغط أي عبارة لإعادة عرضها.</p>
+    </section>
+  </div>
+</section>
+
+<!-- deaf → speaker -->
+<section class="view" id="v-deaf" hidden>
+  <div class="phead"><a class="btn" href="#">رجوع</a><h2>من الأصم إلى المتحدث</h2></div>
+  <p class="hint" style="margin-bottom:10px">اختر الإشارات بالترتيب لتكوّن جملتك، ثم اعرضها للمتحدث أو انطقها له.</p>
+  <section id="libSec">
+    <div class="sec-h"><h2>مكتبة الإشارات</h2><span class="hint" id="libCount"></span></div>
+    <input id="q" class="search" type="search" placeholder="ابحث عن كلمة أو عبارة">
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="grid"></div>
+    <button class="btn more" id="libMore" hidden>عرض المزيد</button>
+  </section>
+  <p class="note">نموذج أولي: 3061 إشارة من القاموس الإشاري السعودي للصم. المرادفات العامية مقترحة وتنتظر مراجعة أخصائي، وتهجئة الكلمات بالحروف تُضاف لاحقاً.</p>
+</section>
+
+<section class="view narrow" id="v-prefs" hidden>
+  <div class="phead"><a class="btn" href="#">رجوع</a><h2>الإعدادات</h2></div>
+  <div class="opts">
+    <label class="opt"><input type="checkbox" id="optWord" checked> إظهار الكلمة تحت الإشارة</label>
+    <label class="opt"><input type="checkbox" id="optDesc"> إظهار وصف الحركة</label>
+    <label class="opt">مدة الإشارة <input type="range" id="optSpeed" min="1.5" max="6" step="0.5" value="3"> <b id="spv"></b></label>
+  </div>
+</section>
+
+<section class="view narrow" id="v-feedback" hidden>
+  <div class="phead"><a class="btn" href="#">رجوع</a><h2>آراء المجرّبين</h2></div>
+  <h3 class="sub">من كل الأجهزة</h3>
+  <ol class="dlist" id="fbAll"></ol>
+  <h3 class="sub">من هذا الجهاز</h3>
+  <ol class="dlist" id="fbStats"></ol>
+  <p class="hint" id="fbEmpty">لا توجد آراء بعد. تُحفظ الآراء على هذا الجهاز فقط.</p>
+</section>
+
+<section class="view narrow" id="v-log" hidden>
+  <div class="phead"><a class="btn" href="#">رجوع</a><h2>كلمات لم نجد لها إشارة</h2></div>
+  <ol class="dlist" id="logList"></ol>
+  <p class="hint" id="logEmpty">لا شيء بعد. كل كلمة غير موجودة تُسجَّل هنا لنضيفها لاحقاً.</p>
+  <button class="btn" id="logClear">مسح السجل</button>
+</section>
+</div>
+
+<div class="dock" id="dock">
+  <div class="in only-home">
+    <div class="st"><span class="state" id="micState">متوقف</span><span id="hint">جارٍ التحميل…</span><button class="lang" id="micLang">English</button></div>
+    <div class="row">
+      <button id="mic" aria-label="ابدأ الاستماع" title="الميكروفون"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>
+      <textarea id="txt" rows="2" aria-label="الجملة" placeholder="اكتب جملة"></textarea>
+      <button id="go">ترجم</button>
+    </div>
+  </div>
+  <div class="in only-deaf">
+    <div class="tray" id="tray" aria-live="polite"></div>
+    <div class="racts">
+      <button id="say">انطق الجملة</button>
+      <button id="showBtn">اعرضها للمتحدث</button>
+      <button id="undo">حذف آخر كلمة</button>
+      <button id="clr">مسح</button>
+    </div>
+  </div>
+</div>
+
+<div id="intro"><div class="modal" role="dialog" aria-labelledby="introT">
+  <h2 id="introT">أهلاً بك</h2>
+  <p>هذه نسخة تجريبية من تطبيق «إشارة»، يحوّل كلامي إلى صور بلغة الإشارة السعودية.</p>
+  <p>أرجو أن تجرّبه معي: أنا أتكلم، والإشارات تظهر لك على الشاشة.</p>
+  <p>بعد التجربة أريد أن أعرف: هل فهمتني؟ وهل التجربة جيدة؟</p>
+  <button class="go" id="introGo">ابدأ التجربة</button>
+</div></div>
+<div id="fb" hidden><div class="modal" role="dialog" aria-labelledby="fbT">
+  <h2 id="fbT">رأيك في التجربة</h2>
+  <div class="mini big" data-sign="1-1197" aria-hidden="true"></div>
+  <p class="q">هل فهمتني؟</p>
+  <div class="ans" data-k="understand"><button data-v="نعم"><span class="mini" data-sign="1-0047" aria-hidden="true"></span>نعم</button><button data-v="قليلاً"><span class="mini" data-sign="1-1289" aria-hidden="true"></span>قليلاً</button><button data-v="لا"><span class="mini" data-sign="2-1251" aria-hidden="true"></span>لا</button></div>
+  <p class="q">هل التجربة جيدة؟</p>
+  <div class="ans" data-k="good"><button data-v="جيدة"><span class="mini" data-sign="2-0548" aria-hidden="true"></span>جيدة</button><button data-v="متوسطة"><span class="mini" data-sign="1-1246" aria-hidden="true"></span>متوسطة</button><button data-v="ضعيفة"><span class="mini" data-sign="1-1170" aria-hidden="true"></span>ضعيفة</button></div>
+  <button class="go" id="fbSave">حفظ الرأي</button>
+  <button class="go" id="fbClose">إغلاق</button>
+</div></div>
+<div id="card" hidden><div><p>مرحباً، أنا أصم وأستخدم لغة الإشارة.<br>من فضلك تكلّم ببطء، وبكلمات بسيطة وواضحة.</p><button id="cardClose">إغلاق</button></div></div>
+<div id="showOv" hidden><div><small>الأصم يقول:</small><p id="bigText"></p><button id="showClose">إغلاق</button></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let SIGNS=[],ENTRIES=[],cat='الكل';
+const opts=Object.assign({word:true,arr:true,desc:false,speed:3},store.get('ishara-opts',{}));
+let log=store.get('ishara-log',{});
+
+/* matching */
+const norm=s=>s.replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[؟?!.,،؛:"'()«»\-]/g,' ').replace(/\s+/g,' ').trim();
+const strip=t=>t.replace(/^(و|ف)(?=..)/,'').replace(/^(بال|وال|فال|كال|لل|ال)(?=..)/,'');
+const tokEq=(a,b)=>a===b||strip(a)===strip(b);
+/* English: the dictionary gives each sign an English meaning too, so English text finds the same signs */
+let EN=[];
+const STOP=new Set(['a','an','the','is','are','am','was','were','be']);
+const normEn=s=>s.toLowerCase().replace(/\bl\b/g,'i').replace(/\bmy\b/g,'mine').replace(/\bhello\b/g,'hi').replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').split(' ').filter(w=>w&&!STOP.has(w));
+const stemEn=w=>w.length>3?w.replace(/(ies)$/,'y').replace(/(es|s)$/,''):w;
+const tokEqEn=(a,b)=>a===b||stemEn(a)===stemEn(b);
+const isEnglish=t=>/[a-z]/i.test(t)&&!/[\u0600-\u06FF]/.test(t);
+function build(){ENTRIES=[];EN=[];for(const s of SIGNS){for(const p of [s.ar,...s.syn]){const t=norm(p).split(' ').filter(Boolean);if(t.length)ENTRIES.push({s,t})}
+    if(s.en)for(const part of s.en.split(/[\/,;]/)){for(const v of new Set([part.replace(/\([^)]*\)?/g,' '),part.replace(/[()]/g,' ')])){const t=normEn(v);if(t.length)EN.push({s,t})}}}
+  ENTRIES.sort((a,b)=>b.t.length-a.t.length);EN.sort((a,b)=>b.t.length-a.t.length)}
+function translate(text){
+  const en=isEnglish(text),tk=en?normEn(text):norm(text).split(' ').filter(Boolean),out=[],list=en?EN:ENTRIES,eq=en?tokEqEn:tokEq;let i=0;
+  while(i<tk.length){
+    const e=list.find(e=>e.t.length<=tk.length-i&&e.t.every((w,j)=>eq(tk[i+j],w)));
+    if(e){out.push({s:e.s,text:tk.slice(i,i+e.t.length).join(' ')});i+=e.t.length}
+    else{out.push({s:null,text:tk[i]});log[tk[i]]=(log[tk[i]]||0)+1;i++}
+  }
+  store.set('ishara-log',log);renderLog();return out;
+}
+
+/* mic state, shown as a coloured label */
+function micState(v){const e=$('micState');e.className='state'+(v==='listen'?' listen':v==='work'?' work':'');e.textContent=(v==='listen'?'يستمع':v==='work'?'يعالج':'متوقف')+(v!=='off'&&opts.lang==='en'?' · English':'');document.body.classList.toggle('listening',v!=='off')}
+
+/* conversation: segments, queue, playback */
+let hist=[],queue=[],cur=-1,pos=0,frame=0,playing=false,timer=null,front=0;
+function addSegment(text,now){
+  text=text.trim();if(!text||!SIGNS.length)return;
+  const items=translate(text);if(!items.length)return;
+  hist.push({text,items});const i=hist.length-1;
+  if(now){queue=[];playSeg(i)}
+  else if(!playing&&!queue.length)playSeg(i);
+  else queue.push(i);
+  renderHist();
+}
+function playSeg(i){
+  cur=i;pos=0;frame=0;
+  const seg=hist[i];
+  $('strip').innerHTML=seg.items.map((it,k)=>`<button class="chip ${it.s?'ok':'no'}" data-i="${k}">${esc(it.s?it.s.ar:it.text)}</button>`).join('');
+  $('dots').innerHTML=seg.items.map(()=>'<i></i>').join('');
+  const miss=seg.items.filter(x=>!x.s).length;
+  if(!listening)$('hint').textContent=`${seg.items.length-miss} إشارة${miss?`، و${miss} كلمة بلا إشارة`:''}`;
+  setPlaying(true);show();schedule();renderHist();
+}
+function frameDur(it){const n=it&&it.s?it.s.frames.length:1;return Math.max(800,opts.speed*1000/n)}
+function schedule(){
+  clearTimeout(timer);if(!playing)return;
+  const seg=hist[cur];if(!seg)return;const it=seg.items[pos];
+  timer=setTimeout(()=>{
+    const n=it.s?it.s.frames.length:1;
+    if(frame<n-1){frame++;show();schedule();return}
+    if(pos<seg.items.length-1){pos++;frame=0;show();schedule();return}
+    if(queue.length){timer=setTimeout(()=>playSeg(queue.shift()),600);return}
+    setPlaying(false);renderHist();
+  },frameDur(it));
+}
+function setPlaying(v){playing=v;$('play').textContent=v?'إيقاف':'تشغيل';if(!v)clearTimeout(timer)}
+function show(){
+  const seg=hist[cur],it=seg&&seg.items[pos];
+  const next=$('L'+(1-front)),old=$('L'+front);
+  if(!it){next.innerHTML='<div class="miss"><b>اكتب جملة أو تكلّم</b><button class="btn pri demo" data-demo="1">جرّب مثالًا</button></div>';$('w').textContent='';$('we').textContent='';$('count').textContent='';$('steps').innerHTML='';$('desc').textContent=''}
+  else if(it.s){
+    const s=it.s;
+    next.innerHTML=`<img src="${s.frames[frame]}" alt="${esc(s.ar)}">`;
+    $('w').textContent=s.ar;$('we').textContent=s.en;
+    $('desc').textContent=s.desc;
+    $('steps').innerHTML=s.frames.length>1?s.frames.map((_,k)=>`<i class="${k===frame?'on':''}">${k+1}</i>`).join(''):'';
+    const nx=s.frames[frame+1];if(nx)new Image().src=nx;
+  }else{
+    next.innerHTML=`<div class="miss"><b>${esc(it.text)}</b><small>لا توجد إشارة لهذه الكلمة بعد</small></div>`;
+    $('w').textContent=it.text;$('we').textContent='';$('desc').textContent='';$('steps').innerHTML='';
+  }
+  next.classList.add('show');old.classList.remove('show');front=1-front;
+  document.querySelector('.ctrl').hidden=!seg;$('dots').hidden=!seg;
+  $('bar').hidden=!opts.word||!it;$('desc').hidden=!opts.desc||!(it&&it.s)||!it.s.desc;
+  if(seg)$('count').textContent=`${pos+1} من ${seg.items.length}`;
+  [...$('strip').children].forEach((c,k)=>c.classList.toggle('cur',k===pos));
+  [...$('dots').children].forEach((c,k)=>c.classList.toggle('on',k===pos));
+  $('latest').hidden=queue.length<2;$('latest').textContent=`الأحدث (${queue.length} بالانتظار)`;
+}
+function renderHist(){
+  const rows=hist.map((h,i)=>({h,i})).slice(-8).reverse();
+  $('hist').innerHTML=rows.map(({h,i})=>`<li class="${i===cur?'now':queue.includes(i)?'wait':''}"><button data-i="${i}"><span>${esc(h.text)}</span><small>${i===cur?(playing?'يُعرض الآن':'عُرضت'):queue.includes(i)?'بالانتظار':'إعادة'}</small></button></li>`).join('');
+  $('histEmpty').hidden=hist.length>0;
+  $('latest').hidden=queue.length<2;$('latest').textContent=`الأحدث (${queue.length} بالانتظار)`;
+}
+$('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;queue=queue.filter(x=>x!==i);playSeg(i);window.scrollTo({top:0,behavior:'smooth'})};
+$('latest').onclick=()=>{const last=queue.pop();queue=[];if(last!=null)playSeg(last)};
+$('newConvo').onclick=()=>{hist=[];queue=[];cur=-1;setPlaying(false);$('strip').innerHTML='';$('dots').innerHTML='';$('txt').value='';$('hint').textContent='محادثة جديدة. تكلّم أو اكتب.';show();renderHist()};
+/* empty start: the example plays only when the person asks for it */
+const EXAMPLE='السلام عليكم كيف حالك؟ أنا سعيد بمعرفتك';
+$('shot').addEventListener('click',e=>{if(e.target.closest('[data-demo]')){$('txt').value=EXAMPLE;addSegment(EXAMPLE,true)}});
+$('strip').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pos=+b.dataset.i;frame=0;setPlaying(true);show();schedule()};
+$('go').onclick=()=>addSegment($('txt').value,true);
+$('txt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addSegment($('txt').value,true)}};
+$('prev').onclick=()=>{if(cur<0)return;if(pos>0)pos--;frame=0;setPlaying(false);show()};
+$('next').onclick=()=>{if(cur<0)return;if(pos<hist[cur].items.length-1)pos++;frame=0;setPlaying(false);show()};
+$('again').onclick=()=>{if(cur>=0)playSeg(cur)};
+$('play').onclick=()=>{if(cur<0)return;if(playing){setPlaying(false);return}
+  const seg=hist[cur];if(pos>=seg.items.length-1&&frame>=(seg.items[pos].s?seg.items[pos].s.frames.length-1:0)){pos=0;frame=0}
+  setPlaying(true);show();schedule()};
+
+/* settings */
+const saveOpts=()=>store.set('ishara-opts',opts);
+$('optWord').checked=opts.word;$('optDesc').checked=opts.desc;$('optSpeed').value=opts.speed;$('spv').textContent=opts.speed+' ث';
+$('optWord').onchange=e=>{opts.word=e.target.checked;saveOpts();$('bar').hidden=!opts.word};
+$('optDesc').onchange=e=>{opts.desc=e.target.checked;saveOpts();const it=hist[cur]&&hist[cur].items[pos];$('desc').hidden=!opts.desc||!(it&&it.s)||!it.s.desc};
+$('optSpeed').oninput=e=>{opts.speed=+e.target.value;$('spv').textContent=opts.speed+' ث';saveOpts()};
+$('cardBtn').onclick=()=>{$('card').hidden=false};
+$('cardClose').onclick=()=>{$('card').hidden=true};
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('card').hidden=true;$('showOv').hidden=true}});
+
+/* intro + feedback */
+let fbs=store.get('ishara-fb',[]),cur_fb={};
+$('introGo').onclick=()=>{$('intro').hidden=true};
+$('introBtn').onclick=()=>{$('intro').hidden=false};
+$('fbBtn').onclick=()=>{fillMini();cur_fb={};document.querySelectorAll('.ans button').forEach(b=>b.classList.remove('sel'));$('fb').hidden=false};
+$('fbClose').onclick=()=>{$('fb').hidden=true};
+document.querySelectorAll('.ans').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;cur_fb[g.dataset.k]=b.dataset.v;g.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b))});
+/* opinions also go to a shared table, so they can be gathered from every device.
+   The server stamps the time, the browser type and a coded network mark itself; the page cannot set or change them. */
+const FB_URL='https://cywbzwtjushufwfhdqhs.supabase.co/rest/v1/ishara_feedback',FB_KEY='sb_publishable__BEi1CaEpbUISH_FycR6dQ_DB7RfA1K';
+const FB_H={apikey:FB_KEY,Authorization:'Bearer '+FB_KEY,'Content-Type':'application/json'};
+let devId=store.get('ishara-dev',null);if(!devId){devId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));store.set('ishara-dev',devId)}
+let pending=store.get('ishara-fb-pending',[]);
+async function sendPending(){
+  if(!pending.length||!navigator.onLine)return;
+  const left=[];
+  for(const p of pending){try{const r=await fetch(FB_URL,{method:'POST',headers:{...FB_H,Prefer:'return=minimal'},body:JSON.stringify(p)});if(!r.ok)left.push(p)}catch(e){left.push(p)}}
+  pending=left;store.set('ishara-fb-pending',pending);
+}
+addEventListener('online',sendPending);sendPending();
+$('fbSave').onclick=()=>{if(!cur_fb.understand&&!cur_fb.good)return;const d=new Date();fbs.push({...cur_fb,t:d.toLocaleString('ar-SA')});store.set('ishara-fb',fbs);
+  pending.push({understand:cur_fb.understand||null,good:cur_fb.good||null,device_id:devId});store.set('ishara-fb-pending',pending);sendPending();
+  $('fb').hidden=true;renderFb();$('hint').textContent='شكراً، حُفظ رأيك.'};
+async function renderAll(){
+  try{const rows=await fetch(FB_URL+'?select=understand,good',{headers:FB_H}).then(r=>{if(!r.ok)throw 0;return r.json()});
+    const c=(k,v)=>rows.filter(f=>f[k]===v).length;
+    $('fbAll').innerHTML=[`كل الأجهزة: ${rows.length} رأيًا`,`فهمني: نعم ${c('understand','نعم')} · قليلاً ${c('understand','قليلاً')} · لا ${c('understand','لا')}`,`التجربة: جيدة ${c('good','جيدة')} · متوسطة ${c('good','متوسطة')} · ضعيفة ${c('good','ضعيفة')}`].map(x=>`<li>${esc(x)}</li>`).join('');
+  }catch(e){$('fbAll').innerHTML=`<li>${esc('تعذّر جلب آراء الأجهزة الأخرى. تحقق من الاتصال.')}</li>`}
+}
+function renderFb(){
+  const c=(k,v)=>fbs.filter(f=>f[k]===v).length;
+  $('fbEmpty').hidden=fbs.length>0;
+  $('fbStats').innerHTML=fbs.length?[`عدد المجرّبين: ${fbs.length}`,`فهمني: نعم ${c('understand','نعم')} · قليلاً ${c('understand','قليلاً')} · لا ${c('understand','لا')}`,`التجربة: جيدة ${c('good','جيدة')} · متوسطة ${c('good','متوسطة')} · ضعيفة ${c('good','ضعيفة')}`].map(x=>`<li>${esc(x)}</li>`).join(''):'';
+}
+renderFb();
+/* the feedback screen shows each question and answer as a sign too, so the deaf person can answer alone */
+let miniT=null;
+function fillMini(){
+  const els=[...document.querySelectorAll('#fb .mini')];
+  els.forEach(e=>{const s=SIGNS.find(x=>x.id===e.dataset.sign);e._f=s?s.frames:[];e._k=0;e.innerHTML=s?`<img src="${s.frames[0]}" alt="">`:''});
+  clearInterval(miniT);miniT=setInterval(()=>{if($('fb').hidden){clearInterval(miniT);return}
+    els.forEach(e=>{if(e._f.length>1){e._k=(e._k+1)%e._f.length;e.firstChild.src=e._f[e._k]}})},1100);
+}
+
+/* pages: home is speaker → deaf; the rest open from buttons */
+const VIEWS=['home','deaf','prefs','feedback','log'];let view='';
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  if(v===view)return;
+  if(view==='home'){setPlaying(false);if(listening||want){want=false;try{rec.stop()}catch(e){}micState('off')}}
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);document.body.className='v-'+v;view=v;window.scrollTo(0,0);
+  if(v==='home'&&cur>=0)show();
+  if(v==='feedback')renderAll();
+  fitDock();
+}
+addEventListener('hashchange',route);
+/* library */
+const PAGE=48;let shown=PAGE,libList=[];
+function renderLib(more){
+  if(!more){shown=PAGE;const q=norm($('q').value);
+    libList=SIGNS.filter(s=>(cat==='الكل'||s.cat===cat)&&(!q||[s.ar,...s.syn].some(p=>norm(p).includes(q))||s.en.toLowerCase().includes(q.toLowerCase())));
+    if(q){const ex=s=>norm(s.ar)===q?0:norm(s.ar).startsWith(q)?1:2;libList=libList.map((s,i)=>[ex(s),i,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}}
+  const picked=new Set(tray.map(s=>s.id));
+  $('grid').innerHTML=libList.slice(0,shown).map(s=>`<button class="cell${picked.has(s.id)?' picked':''}" data-id="${s.id}"><img loading="lazy" src="${s.frames[0]}" alt=""><span>${esc(s.ar)}</span>${s.review?'<em>يحتاج مراجعة</em>':''}<b class="add" aria-hidden="true">+</b></button>`).join('')||'<p class="hint">لا نتائج</p>';
+  $('libMore').hidden=libList.length<=shown;
+  $('libCount').textContent=libList.length+' إشارة';
+}
+$('libMore').onclick=()=>{shown+=PAGE;renderLib(true)};
+$('q').oninput=()=>renderLib();
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('cats').children].forEach(x=>x.classList.toggle('cur',x===b));renderLib()};
+$('grid').onclick=e=>{const b=e.target.closest('.cell');if(!b)return;const s=SIGNS.find(x=>x.id==b.dataset.id);
+  tray.push(s);renderTray();b.classList.add('picked')};
+function renderLog(){
+  const items=Object.entries(log).sort((a,b)=>b[1]-a[1]);
+  $('logList').innerHTML=items.map(([w,n])=>`<li><span>${esc(w)}</span><b>${n}</b></li>`).join('');
+  $('logEmpty').hidden=items.length>0;
+}
+$('logClear').onclick=()=>{log={};store.set('ishara-log',log);renderLog()};
+
+/* deaf → speaker: build a sentence from signs, show it big or speak it */
+let tray=[];
+const sentence=()=>tray.map(s=>s.ar).join(' ');
+function renderTray(){
+  $('tray').innerHTML=tray.length?tray.map((s,k)=>`<button class="chip" data-k="${k}" aria-label="احذف ${esc(s.ar)}">${esc(s.ar)}</button>`).join(''):'<p>اختر الإشارات من المكتبة بالترتيب، وتظهر جملتك هنا.</p>';
+  ['say','showBtn','undo','clr'].forEach(id=>$(id).disabled=!tray.length);
+  fitDock();
+}
+$('tray').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;tray.splice(+b.dataset.k,1);renderTray();renderLib(true)};
+$('undo').onclick=()=>{tray.pop();renderTray();renderLib(true)};
+$('clr').onclick=()=>{tray=[];renderTray();renderLib(true)};
+$('showBtn').onclick=()=>{$('bigText').textContent=sentence();$('showOv').hidden=false};
+$('showClose').onclick=()=>{$('showOv').hidden=true};
+$('say').onclick=()=>{
+  const t=sentence();if(!t)return;
+  if(!('speechSynthesis' in window)){$('bigText').textContent=t;$('showOv').hidden=false;return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=.9;
+  const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v)u.voice=v;
+  $('say').textContent='جارٍ النطق…';u.onend=u.onerror=()=>{$('say').textContent='انطق الجملة'};
+  speechSynthesis.speak(u);
+};
+renderTray();
+
+/* speech: each pause = one phrase = one segment */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false,want=false;
+if(!SR){$('mic').style.opacity=.45}
+else{
+  rec=new SR();rec.lang=opts.lang==='en'?'en-US':'ar-SA';rec.interimResults=true;rec.continuous=true;
+  rec.onstart=()=>{listening=true;$('mic').classList.add('on');micState('listen');$('hint').textContent='أستمع… كل عبارة تظهر بعد وقفة قصيرة. اضغط الزر للإيقاف.'};
+  rec.onend=()=>{listening=false;if(want){try{rec.start();return}catch(e){}}$('mic').classList.remove('on');micState('off')};
+  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;want=false;micState('off');const m={'not-allowed':'لم يُسمح بالميكروفون. اسمح له من إعدادات المتصفح أو اكتب الجملة.','network':'التعرّف على الكلام يحتاج اتصالاً بالإنترنت.'};$('hint').textContent=m[e.error]||'تعذّر الاستماع، حاول مرة أخرى.'};
+  rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){const t=r[0].transcript.trim();if(t){$('txt').value=t;addSegment(t,false);micState('listen')}}else part+=r[0].transcript}
+    if(part){micState('work');$('hint').textContent='… '+part}};
+}
+$('mic').onclick=()=>{
+  if(!SR){$('hint').textContent='هذا المتصفح لا يدعم التعرّف على الكلام. استخدم Chrome أو Edge، أو اكتب الجملة.';return}
+  if(listening||want){want=false;rec.stop();$('mic').classList.remove('on');micState('off');$('hint').textContent='توقف الاستماع.';return}
+  want=true;try{rec.start()}catch(err){}
+};
+
+/* mic language: speech must be told which language to hear; typed text is detected by itself */
+function showLang(){const en=opts.lang==='en';$('micLang').textContent=en?'عربي':'English';$('micLang').title=en?'التبديل إلى العربية':'Switch to English';$('micLang').setAttribute('aria-label',$('micLang').title)}
+$('micLang').onclick=()=>{opts.lang=opts.lang==='en'?'ar':'en';saveOpts();showLang();
+  if(rec){rec.lang=opts.lang==='en'?'en-US':'ar-SA';if(listening||want){try{rec.stop()}catch(e){}}}};
+showLang();
+/* keep page content clear of the fixed bottom bar */
+function fitDock(){document.documentElement.style.setProperty('--dock',$('dock').offsetHeight+16+'px')}
+addEventListener('resize',fitDock);
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+fetch('lib.json').then(r=>r.json()).then(d=>{
+  SIGNS=d.signs.map(s=>({id:s.id,ar:s.ar,en:s.en||'',cat:s.cat,syn:s.syn||[],frames:s.f.map(f=>'frames/'+f),desc:s.d||'',review:!!s.r}));build();
+  const cs=['الكل',...new Set(d.cats)];
+  $('cats').innerHTML=cs.map((c,i)=>`<button class="chip ${i?'':'cur'}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  renderLib();renderLog();show();route();$('hint').textContent='اكتب جملة أو اضغط المايك وتكلّم.';
+}).catch(()=>{$('hint').textContent='تعذّر تحميل الإشارات. أعد فتح الصفحة.'});
+}
+</script>
+</body></html>
