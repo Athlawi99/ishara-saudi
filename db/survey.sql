@@ -4,7 +4,7 @@ create table if not exists public.ishara_survey (
   consent boolean not null,
   hearing text check (hearing in ('أصم','ضعيف سمع')),
   gender text check (gender in ('ذكر','أنثى')),
-  age text check (age in ('أقل من 18','18–25','26–35','أكثر من 35')),
+  age text check (age in ('13–17','18–25','26–35','أكثر من 35')),
   sign_level text check (sign_level in ('ممتازة','متوسطة','ضعيفة')),
   reading text check (reading in ('ممتازة','متوسطة','ضعيفة')),
   q1 smallint check (q1 between 1 and 3), q2 smallint check (q2 between 1 and 3), q3 smallint check (q3 between 1 and 3),
