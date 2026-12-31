@@ -172,6 +172,16 @@ h2{font:700 19px/1.3 Readex,system-ui,sans-serif}
 @keyframes ring{0%{box-shadow:0 0 0 0 rgba(200,16,46,.55)}100%{box-shadow:0 0 0 18px rgba(200,16,46,0)}}
 @keyframes slide{from{transform:translateX(100%)}to{transform:none}}
 
+/* picking a sign for a missing word */
+.pick{margin:0 14px 12px;min-height:44px;width:calc(100% - 28px);background:#FFF2F4;border-color:var(--red);color:var(--red)}
+.pickbar{background:#FFF2F4;border:1.5px solid var(--red);border-radius:8px;padding:12px;margin-bottom:12px}
+.pickbar p{font:600 16px Readex,system-ui,sans-serif;margin-bottom:8px}.pickbar b{color:var(--red)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.ov{position:fixed;inset:0;z-index:65;background:rgba(20,33,61,.5);display:grid;place-items:center;padding:16px}
+.ov .box{background:#fff;border-radius:8px;border-top:5px solid var(--blue);width:min(420px,100%);padding:20px;display:grid;gap:12px}
+.ov p{font:700 19px/1.5 Readex,system-ui,sans-serif}.ov small{color:var(--muted);font-size:14px}
+.chip.alt::after{content:" ⇄";font-size:12px;opacity:.7}
+.dlist li{align-items:center}
 /* pages */
 .nav{display:flex;gap:8px;padding:0 4px 14px;overflow-x:auto;scrollbar-width:none}.nav .btn{flex:none}
 @media (min-width:700px){.nav{flex-wrap:wrap;overflow:visible}}
@@ -224,6 +234,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
       <div class="stage" id="stage">
         <div class="shot" id="shot"><div class="layer" id="L0"></div><div class="layer" id="L1"></div><div class="steps" id="steps"></div><span class="count" id="count"></span></div>
         <div class="bar" id="bar"><b id="w"></b><i id="we"></i></div>
+        <button class="btn pick" id="pickBtn" hidden>اختر لها إشارة من المكتبة</button>
         <div class="desc" id="desc" hidden></div>
       </div>
       <div class="dots" id="dots" aria-hidden="true"></div>
@@ -247,6 +258,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <!-- deaf → speaker -->
 <section class="view" id="v-deaf" hidden>
   <div class="phead"><a class="btn" href="#">رجوع</a><h2>من الأصم إلى المتحدث</h2></div>
+  <div class="pickbar" id="pickBar" hidden>
+    <p>اختر الإشارة التي تعني: <b id="pickWord"></b></p>
+    <div class="row2"><button class="btn" id="pickNone">ما لقيت إشارة مناسبة</button><button class="btn" id="pickCancel">إلغاء</button></div>
+  </div>
   <p class="hint" style="margin-bottom:10px">اختر الإشارات بالترتيب لتكوّن جملتك، ثم اعرضها للمتحدث أو انطقها له.</p>
   <section id="libSec">
     <div class="sec-h"><h2>مكتبة الإشارات</h2><span class="hint" id="libCount"></span></div>
@@ -322,6 +337,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <button class="go" id="fbClose">إغلاق</button>
 </div></div>
 <div id="card" hidden><div><p>مرحباً، أنا أصم وأستخدم لغة الإشارة.<br>من فضلك تكلّم ببطء، وبكلمات بسيطة وواضحة.</p><button id="cardClose">إغلاق</button></div></div>
+<div class="ov" id="pickConfirm" hidden><div class="box"><p id="pcText"></p><small>تعمل على هذا الجهاز فورًا، وتُرسل اقتراحًا للباحث ليعتمدها للجميع.</small><div class="row2"><button class="btn pri" id="pcYes">تأكيد</button><button class="btn" id="pcBack">رجوع</button></div></div></div>
+<div class="ov" id="msg" hidden><div class="box"><p id="msgText"></p><div class="row2"><button class="btn pri" id="msgClose">حسنًا</button></div></div></div>
 <div id="showOv" hidden><div><small>الأصم يقول:</small><p id="bigText"></p><button id="showClose">إغلاق</button></div></div>
 <script>
 {
@@ -345,13 +362,46 @@ const tokEqEn=(a,b)=>a===b||stemEn(a)===stemEn(b);
 const isEnglish=t=>/[a-z]/i.test(t)&&!/[\u0600-\u06FF]/.test(t);
 function build(){ENTRIES=[];EN=[];for(const s of SIGNS){for(const p of [s.ar,...s.syn]){const t=norm(p).split(' ').filter(Boolean);if(t.length)ENTRIES.push({s,t})}
     if(s.en)for(const part of s.en.split(/[\/,;]/)){for(const v of new Set([part.replace(/\([^)]*\)?/g,' '),part.replace(/[()]/g,' ')])){const t=normEn(v);if(t.length)EN.push({s,t})}}}
-  ENTRIES.sort((a,b)=>b.t.length-a.t.length);EN.sort((a,b)=>b.t.length-a.t.length)}
-function translate(text){
+  /* words this device chose a sign for, and suggestions the researcher approved, come first */
+  const byId={};SIGNS.forEach(s=>byId[s.id]=s);
+  for(const [w,id] of Object.entries({...APPROVED,...MINE})){const s=byId[id],t=norm(w).split(' ').filter(Boolean);if(s&&t.length)(isEnglish(w)?EN:ENTRIES).push({s,t:isEnglish(w)?normEn(w):t,pri:1})}
+  const ord=(a,b)=>b.t.length-a.t.length||(b.pri||0)-(a.pri||0);ENTRIES.sort(ord);EN.sort(ord)}
+/* a word with several meanings takes its sign from the words around it and from the last phrase */
+let CTX={},FING={},MINE=store.get('ishara-mine',{}),APPROVED=store.get('ishara-approved',{});
+const hasAny=(toks,cues)=>toks.some(t=>cues.some(c=>tokEq(t,c)));
+function pickSense(key,tk,i,len,prevTk){
+  const cx=CTX[key];if(!cx)return null;
+  const before=tk.slice(Math.max(0,i-3),i),after=tk.slice(i+len,i+len+2),b1=tk[i-1]||'';
+  for(const r of cx.r){
+    if((r.prev&&hasAny(prevTk,r.prev))||(r.before&&hasAny(before,r.before))||(r.after&&hasAny(after,r.after))||
+       (r.start&&i===0)||(r.before_al&&/^ال../.test(b1))||(r.before_num&&/^\d+$/.test(b1)))return r.id;
+  }
+  return cx.d;
+}
+/* a word with no sign is shown letter by letter with the finger alphabet */
+function spell(w){
+  const out=[];w=w.replace(/[\u064B-\u0652\u0640]/g,'');
+  if(/^\d+$/.test(w)){if(FING[w])return[FING[w]];for(const c of w)if(FING[c])out.push(FING[c]);return out}
+  let i=0;if(w.startsWith('ال')&&w.length>3&&FING['ال']){out.push(FING['ال']);i=2}
+  for(;i<w.length;i++){const c=w[i],two=w.slice(i,i+2);if(two==='لا'&&FING['لا']){out.push(FING['لا']);i++;continue}const f=FING[c]||FING[c.toLowerCase()];if(f)out.push(f)}
+  return out;
+}
+/* a word with an attached ending (ابوك، كتابي، بيتنا، معلمين) falls back to its base form */
+function stems(w){if(w.length<3)return null;const v=new Set();
+  for(const suf of ['كم','هم','نا','ها','تي','ين','ون','ات','ك','ه','ي','ة']){if(w.endsWith(suf)&&w.length-suf.length>=2)v.add(w.slice(0,-suf.length))}
+  for(const x of [...v]){if(x.endsWith('و')&&x.length>=3)v.add(x.slice(0,-1));if(x.endsWith('ت'))v.add(x.slice(0,-1)+'ه')}
+  return v.size?[...v]:null}
+function translate(text,prevText){
   const en=isEnglish(text),tk=en?normEn(text):norm(text).split(' ').filter(Boolean),out=[],list=en?EN:ENTRIES,eq=en?tokEqEn:tokEq;let i=0;
+  const prevTk=prevText?norm(prevText).split(' ').filter(Boolean):[];
+  const byId={};SIGNS.forEach(s=>byId[s.id]=s);
   while(i<tk.length){
     const e=list.find(e=>e.t.length<=tk.length-i&&e.t.every((w,j)=>eq(tk[i+j],w)));
-    if(e){out.push({s:e.s,text:tk.slice(i,i+e.t.length).join(' ')});i+=e.t.length}
-    else{out.push({s:null,text:tk[i]});log[tk[i]]=(log[tk[i]]||0)+1;i++}
+    if(e){let s=e.s,alts=[];const key=e.t.join(' ');
+      if(!en&&!e.pri&&CTX[key]){const id=pickSense(key,tk,i,e.t.length,prevTk);if(byId[id])s=byId[id];alts=[CTX[key].d,...CTX[key].alt].filter((x,k,a)=>x!==s.id&&a.indexOf(x)===k&&byId[x]).map(x=>byId[x])}
+      out.push({s,text:tk.slice(i,i+e.t.length).join(' '),alts});i+=e.t.length}
+    else if(!en&&(()=>{const v=stems(tk[i]);const f=v&&list.find(e=>e.t.length===1&&v.some(x=>eq(x,e.t[0])));if(f){out.push({s:f.s,text:tk[i],alts:[]});i++;return true}})()){}
+    else{const w=tk[i],sp=spell(w).map(f=>'finger/'+f);out.push({s:null,text:w,spell:sp});log[w]=(log[w]||0)+1;i++}
   }
   store.set('ishara-log',log);renderLog();return out;
 }
@@ -363,7 +413,7 @@ function micState(v){const e=$('micState');e.className='state'+(v==='listen'?' l
 let hist=[],queue=[],cur=-1,pos=0,frame=0,playing=false,timer=null,front=0;
 function addSegment(text,now){
   text=text.trim();if(!text||!SIGNS.length)return;
-  const items=translate(text);if(!items.length)return;
+  const items=translate(text,hist.length?hist[hist.length-1].text:'');if(!items.length)return;
   hist.push({text,items});const i=hist.length-1;
   if(now){queue=[];playSeg(i)}
   else if(!playing&&!queue.length)playSeg(i);
@@ -373,18 +423,19 @@ function addSegment(text,now){
 function playSeg(i){
   cur=i;pos=0;frame=0;
   const seg=hist[i];
-  $('strip').innerHTML=seg.items.map((it,k)=>`<button class="chip ${it.s?'ok':'no'}" data-i="${k}">${esc(it.s?it.s.ar:it.text)}</button>`).join('');
+  $('strip').innerHTML=seg.items.map((it,k)=>`<button class="chip ${it.s?'ok':'no'}${it.alts&&it.alts.length?' alt':''}" data-i="${k}" ${it.alts&&it.alts.length?'title="اضغط مرة ثانية لمعنى آخر"':''}>${esc(it.s?it.s.ar:it.text)}</button>`).join('');
   $('dots').innerHTML=seg.items.map(()=>'<i></i>').join('');
   const miss=seg.items.filter(x=>!x.s).length;
   if(!listening)$('hint').textContent=`${seg.items.length-miss} إشارة${miss?`، و${miss} كلمة بلا إشارة`:''}`;
   setPlaying(true);show();schedule();renderHist();
 }
-function frameDur(it){const n=it&&it.s?it.s.frames.length:1;return Math.max(800,opts.speed*1000/n)}
+const framesOf=it=>it?(it.s?it.s.frames:(it.spell&&it.spell.length?it.spell:[])):[];
+function frameDur(it){if(it&&!it.s&&it.spell&&it.spell.length)return 900;const n=framesOf(it).length||1;return Math.max(800,opts.speed*1000/n)}
 function schedule(){
   clearTimeout(timer);if(!playing)return;
   const seg=hist[cur];if(!seg)return;const it=seg.items[pos];
   timer=setTimeout(()=>{
-    const n=it.s?it.s.frames.length:1;
+    const n=framesOf(it).length||1;
     if(frame<n-1){frame++;show();schedule();return}
     if(pos<seg.items.length-1){pos++;frame=0;show();schedule();return}
     if(queue.length){timer=setTimeout(()=>playSeg(queue.shift()),600);return}
@@ -403,10 +454,15 @@ function show(){
     $('desc').textContent=s.desc;
     $('steps').innerHTML=s.frames.length>1?s.frames.map((_,k)=>`<i class="${k===frame?'on':''}">${k+1}</i>`).join(''):'';
     const nx=s.frames[frame+1];if(nx)new Image().src=nx;
+  }else if(it.spell&&it.spell.length){
+    next.innerHTML=`<img src="${it.spell[Math.min(frame,it.spell.length-1)]}" alt="${esc(it.text)}">`;
+    $('w').textContent=it.text;$('we').textContent='تهجئة بالحروف';$('desc').textContent='';
+    $('steps').innerHTML=`<i class="on">${frame+1}/${it.spell.length}</i>`;
   }else{
     next.innerHTML=`<div class="miss"><b>${esc(it.text)}</b><small>لا توجد إشارة لهذه الكلمة بعد</small></div>`;
     $('w').textContent=it.text;$('we').textContent='';$('desc').textContent='';$('steps').innerHTML='';
   }
+  $('pickBtn').hidden=!(it&&!it.s);
   next.classList.add('show');old.classList.remove('show');front=1-front;
   document.querySelector('.ctrl').hidden=!seg;$('dots').hidden=!seg;
   $('bar').hidden=!opts.word||!it;$('desc').hidden=!opts.desc||!(it&&it.s)||!it.s.desc;
@@ -427,7 +483,9 @@ $('newConvo').onclick=()=>{hist=[];queue=[];cur=-1;setPlaying(false);$('strip').
 /* empty start: the example plays only when the person asks for it */
 const EXAMPLE='السلام عليكم كيف حالك؟ أنا سعيد بمعرفتك';
 $('shot').addEventListener('click',e=>{if(e.target.closest('[data-demo]')){$('txt').value=EXAMPLE;addSegment(EXAMPLE,true)}});
-$('strip').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pos=+b.dataset.i;frame=0;setPlaying(true);show();schedule()};
+$('strip').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=+b.dataset.i,it=hist[cur].items[k];
+  if(k===pos&&it.alts&&it.alts.length){const nx=it.alts.shift();it.alts.push(it.s);it.s=nx;b.textContent=nx.ar}
+  pos=k;frame=0;setPlaying(true);show();schedule()};
 $('go').onclick=()=>addSegment($('txt').value,true);
 $('txt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addSegment($('txt').value,true)}};
 $('prev').onclick=()=>{if(cur<0)return;if(pos>0)pos--;frame=0;setPlaying(false);show()};
@@ -519,12 +577,34 @@ $('libMore').onclick=()=>{shown+=PAGE;renderLib(true)};
 $('q').oninput=()=>renderLib();
 $('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('cats').children].forEach(x=>x.classList.toggle('cur',x===b));renderLib()};
 $('grid').onclick=e=>{const b=e.target.closest('.cell');if(!b)return;const s=SIGNS.find(x=>x.id==b.dataset.id);
+  if(pick){pick.sign=s;$('pcText').textContent=`«${pick.word}» تعني «${s.ar}»؟`;$('pickConfirm').hidden=false;return}
   tray.push(s);renderTray();b.classList.add('picked')};
+
+/* choose a sign for a word that has none: works on this device at once, and goes to the researcher as a suggestion */
+let pick=null;
+const SUG_URL='https://cywbzwtjushufwfhdqhs.supabase.co/rest/v1/ishara_suggestions';
+let sugPending=store.get('ishara-sug-pending',[]);
+async function sendSug(){if(!sugPending.length||!navigator.onLine)return;const left=[];
+  for(const p of sugPending){try{const r=await fetch(SUG_URL,{method:'POST',headers:{...FB_H,Prefer:'return=minimal'},body:JSON.stringify(p)});if(!r.ok)left.push(p)}catch(e){left.push(p)}}
+  sugPending=left;store.set('ishara-sug-pending',sugPending)}
+addEventListener('online',sendSug);
+function startPick(word,back){pick={word,back};$('pickWord').textContent=word;$('pickBar').hidden=false;$('q').value='';cat='الكل';
+  [...$('cats').children].forEach((x,i)=>x.classList.toggle('cur',i===0));renderLib();location.hash='deaf'}
+function endPick(){const back=pick&&pick.back;pick=null;$('pickBar').hidden=true;$('pickConfirm').hidden=true;location.hash=back||''}
+$('pickBtn').onclick=()=>{const it=hist[cur]&&hist[cur].items[pos];if(it&&!it.s)startPick(it.text,'')};
+$('pickCancel').onclick=endPick;$('pcBack').onclick=()=>{$('pickConfirm').hidden=true};
+$('pcYes').onclick=()=>{const w=pick.word,s=pick.sign;MINE[norm(w)]=s.id;store.set('ishara-mine',MINE);delete log[w];store.set('ishara-log',log);renderLog();
+  sugPending.push({word:w,sign_id:s.id,kind:'map',device_id:devId});store.set('ishara-sug-pending',sugPending);sendSug();build();
+  const back=pick.back;endPick();if(!back&&cur>=0){const seg=hist[cur];seg.items=translate(seg.text,cur>0?hist[cur-1].text:'');playSeg(cur)}};
+$('pickNone').onclick=()=>{const w=pick.word;sugPending.push({word:w,sign_id:null,kind:'missing',device_id:devId});store.set('ishara-sug-pending',sugPending);sendSug();
+  endPick();$('msgText').textContent=`«${w}» غير موجودة في القاموس. سُجّلت لنضيفها لاحقًا، وتظهر بالحروف حتى ذلك الحين.`;$('msg').hidden=false};
+$('msgClose').onclick=()=>{$('msg').hidden=true};
 function renderLog(){
   const items=Object.entries(log).sort((a,b)=>b[1]-a[1]);
-  $('logList').innerHTML=items.map(([w,n])=>`<li><span>${esc(w)}</span><b>${n}</b></li>`).join('');
+  $('logList').innerHTML=items.map(([w,n])=>`<li><span>${esc(w)} <b>${n}</b></span><button class="btn" data-w="${esc(w)}">اختر لها إشارة</button></li>`).join('');
   $('logEmpty').hidden=items.length>0;
 }
+$('logList').onclick=e=>{const b=e.target.closest('[data-w]');if(b)startPick(b.dataset.w,'log')};
 $('logClear').onclick=()=>{log={};store.set('ishara-log',log);renderLog()};
 
 /* deaf → speaker: build a sentence from signs, show it big or speak it */
@@ -579,7 +659,8 @@ addEventListener('resize',fitDock);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 fetch('lib.json').then(r=>r.json()).then(d=>{
-  SIGNS=d.signs.map(s=>({id:s.id,ar:s.ar,en:s.en||'',cat:s.cat,syn:s.syn||[],frames:s.f.map(f=>'frames/'+f),desc:s.d||'',review:!!s.r}));build();
+  SIGNS=d.signs.map(s=>({id:s.id,ar:s.ar,en:s.en||'',cat:s.cat,syn:s.syn||[],frames:s.f.map(f=>'frames/'+f),desc:s.d||'',review:!!s.r}));CTX=d.ctx||{};FING=d.finger||{};build();
+  fetch(SUG_URL+'?select=word,sign_id&status=eq.approved&kind=eq.map',{headers:FB_H}).then(r=>r.ok?r.json():[]).then(rows=>{const a={};rows.forEach(r=>{if(r.sign_id)a[norm(r.word)]=r.sign_id});APPROVED=a;store.set('ishara-approved',a);build()}).catch(()=>{});sendSug();
   const cs=['الكل',...new Set(d.cats)];
   $('cats').innerHTML=cs.map((c,i)=>`<button class="chip ${i?'':'cur'}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   renderLib();renderLog();show();route();$('hint').textContent='اكتب جملة أو اضغط المايك وتكلّم.';

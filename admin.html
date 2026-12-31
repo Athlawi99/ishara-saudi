@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>إشارة — لوحة التحكم</title>
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Readex;src:url(fonts/readex-pro-arabic-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Readex;src:url(fonts/readex-pro-arabic-700-normal.woff2) format('woff2');font-weight:700}
+:root{--ink:#14213D;--blue:#1B47A8;--red:#C8102E;--line:#D5DDEC;--muted:#4A5675;--paper:#FBFCFE;--ok:#0b6b3a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 Readex,system-ui,sans-serif;background-image:linear-gradient(#E8EEF8 1px,transparent 1px);background-size:100% 34px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.app{max-width:980px;margin:0 auto;padding:16px 14px 40px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{font:700 26px/1 Readex,system-ui,sans-serif;color:var(--blue)}
+.top h1 span{color:var(--red)}
+.top p{color:var(--muted);flex:1}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;background:#fff;color:var(--blue);border:1.5px solid var(--blue);font-weight:700;font-size:14px}
+.btn.pri{background:var(--blue);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.no{color:var(--red);border-color:var(--red)}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:18px}
+.login{max-width:420px;margin:40px auto;display:grid;gap:12px}
+.login h2{color:var(--blue)}
+.login label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.login input{min-height:48px;border:1.5px solid var(--ink);border-radius:8px;padding:0 12px;background:#fff}
+.err{color:var(--red);font-size:14px}.hint{color:var(--muted);font-size:14px}
+.tabs{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff;margin-bottom:14px}
+.tabs button{flex:1;min-height:48px;border:0;background:none;font-weight:700;font-size:14px}
+.tabs button+button{border-inline-start:1.5px solid var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;margin-inline-start:6px}
+.list{display:grid;gap:10px}
+.sug{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--line);border-inline-start:5px solid var(--red);border-radius:8px;padding:10px}
+.sug img{width:96px;height:96px;object-fit:contain;background:#fff}
+.sug .nosign{width:96px;height:96px;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;border:1.5px dashed var(--line);border-radius:6px}
+.sug b{font-size:18px}.sug .meta{color:var(--muted);font-size:13px}
+.sug .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sug.done{border-inline-start-color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:12px}
+.stat b{font-size:28px;color:var(--blue)}
+.bars{display:grid;gap:6px;margin-top:6px}
+.bar{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;background:var(--blue);border-radius:6px}
+.scroll{overflow-x:auto;background:#fff;border:1.5px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{background:var(--ink);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>إشارة<span>.</span></h1>
+    <p>لوحة التحكم: اعتماد اقتراحات الإشارات ومتابعة آراء المجرّبين</p>
+    <button class="btn" id="logout" hidden>تسجيل الخروج</button>
+  </header>
+
+  <form class="card login" id="loginForm">
+    <h2>تسجيل الدخول</h2>
+    <label>البريد<input id="email" type="email" autocomplete="username" value="ebnkadoon@gmail.com" required></label>
+    <label>كلمة المرور<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
+    <button class="btn pri" id="loginBtn">دخول</button>
+    <button class="btn" type="button" id="signupBtn">أول مرة؟ أنشئ كلمة المرور</button>
+    <p class="err" id="loginErr" aria-live="polite"></p>
+    <p class="hint">عند إنشاء كلمة المرور أول مرة يصلك بريد تأكيد واحد، اضغط الرابط فيه ثم ارجع وسجّل الدخول.</p>
+  </form>
+
+  <main id="panel" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="sug">الاقتراحات<span class="badge" id="pendN" hidden></span></button>
+      <button role="tab" aria-selected="false" data-t="fb">آراء المجرّبين</button>
+      <button role="tab" aria-selected="false" data-t="done">المعتمدة والمرفوضة</button>
+    </div>
+    <section id="t-sug">
+      <p class="hint" style="margin-bottom:10px">كل اقتراح يعمل على جهاز صاحبه فورًا. اعتماده يضيفه للجميع، ورفضه يبقيه على جهازه فقط.</p>
+      <div class="list" id="pending"></div>
+      <p class="hint" id="pendEmpty" hidden>لا توجد اقتراحات تنتظر المراجعة.</p>
+    </section>
+    <section id="t-fb" hidden>
+      <div class="stats" id="fbStats"></div>
+      <div class="row"><button class="btn" id="csv">تنزيل الآراء CSV</button><span class="hint">يتضمن وقت الإرسال ونوع الجهاز وبصمة الشبكة لكل رأي</span></div>
+      <div class="scroll"><table><thead><tr><th>#</th><th>الوقت</th><th>فهمني؟</th><th>التجربة</th><th>الجهاز</th><th>رقم الجهاز</th><th>بصمة الشبكة</th></tr></thead><tbody id="fbRows"></tbody></table></div>
+    </section>
+    <section id="t-done" hidden><div class="list" id="done"></div></section>
+  </main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SB='https://cywbzwtjushufwfhdqhs.supabase.co',KEY='sb_publishable__BEi1CaEpbUISH_FycR6dQ_DB7RfA1K';
+let sess=null;try{sess=JSON.parse(localStorage.getItem('ishara-admin')||'null')}catch(e){}
+let SIGNS={};
+const dt=s=>new Date(s).toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'});
+function device(ua){ua=ua||'';return /iPhone|iPad/.test(ua)?'آيفون/آيباد':/Android/.test(ua)?'أندرويد':/Windows/.test(ua)?'ويندوز':/Mac/.test(ua)?'ماك':ua?'أخرى':'—'}
+
+async function auth(path,body){const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('خطأ '+r.status));return j}
+function save(j){sess={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000};localStorage.setItem('ishara-admin',JSON.stringify(sess))}
+async function token(){if(!sess)return null;if(Date.now()>sess.exp){try{save(await auth('token?grant_type=refresh_token',{refresh_token:sess.rt}))}catch(e){logout();return null}}return sess.at}
+async function api(path,opt={}){const t=await token();if(!t)throw new Error('انتهت الجلسة');const r=await fetch(SB+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opt.headers||{})}});if(!r.ok)throw new Error('خطأ '+r.status);return r.status===204?null:r.json()}
+
+const msgs={'Invalid login credentials':'البريد أو كلمة المرور غير صحيحة.','Email not confirmed':'لم تؤكد بريدك بعد. افتح رسالة التأكيد واضغط الرابط.','User already registered':'كلمة المرور منشأة من قبل. سجّل الدخول.'};
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginErr').textContent='';
+  try{save(await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('pass').value}));$('pass').value='';start()}catch(err){$('loginErr').textContent=msgs[err.message]||err.message}};
+$('signupBtn').onclick=async()=>{$('loginErr').textContent='';if($('pass').value.length<8){$('loginErr').textContent='اكتب كلمة مرور من 8 أحرف على الأقل ثم اضغط الزر.';return}
+  try{const j=await auth('signup',{email:$('email').value.trim(),password:$('pass').value});if(j.access_token){save(j);start()}else $('loginErr').textContent='أرسلنا رسالة تأكيد إلى بريدك. اضغط الرابط فيها ثم سجّل الدخول هنا.'}catch(err){$('loginErr').textContent=msgs[err.message]||err.message}};
+function logout(){sess=null;localStorage.removeItem('ishara-admin');$('panel').hidden=true;$('logout').hidden=true;$('loginForm').hidden=false}
+$('logout').onclick=logout;
+
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['sug','fb','done'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)};
+
+function card(s,actions){const sign=SIGNS[s.sign_id];
+  return `<div class="sug ${s.status!=='pending'?'done':''}">${sign?`<img src="${esc(sign.img)}" alt="">`:`<div class="nosign">${s.kind==='missing'?'لا توجد إشارة':'—'}</div>`}
+  <div><b>«${esc(s.word)}»</b> ${s.kind==='missing'?'<span class="meta">— قال المستخدم إنها غير موجودة في القاموس</span>':`تعني <b>«${esc(sign?sign.ar:s.sign_id)}»</b>`}
+  <div class="meta">${dt(s.created_at)} · ${device(s.user_agent)} · اقترحها ${s.n||1} ${s.n>1?'أجهزة':'جهاز'}${s.status!=='pending'?' · '+(s.status==='approved'?'معتمدة':'مرفوضة'):''}</div>
+  <div class="acts">${actions(s)}</div></div></div>`}
+async function loadSug(){
+  const rows=await api('ishara_suggestions?select=*&order=created_at.desc');
+  const key=r=>r.word+'|'+(r.sign_id||'')+'|'+r.kind,devs={};rows.forEach(r=>{(devs[key(r)]=devs[key(r)]||new Set()).add(r.device_id||r.ip_hash)});
+  const seen=new Set(),uniq=[];rows.forEach(r=>{const k=key(r)+'|'+r.status;if(!seen.has(k)){seen.add(k);uniq.push({...r,n:devs[key(r)].size})}});
+  const pend=uniq.filter(r=>r.status==='pending'),done=uniq.filter(r=>r.status!=='pending');
+  $('pending').innerHTML=pend.map(s=>card(s,s=>s.kind==='missing'?`<button class="btn" data-act="rejected" data-k="${esc(key(s))}">تم الاطلاع</button>`:`<button class="btn ok" data-act="approved" data-k="${esc(key(s))}">اعتماد للجميع</button><button class="btn no" data-act="rejected" data-k="${esc(key(s))}">رفض</button>`)).join('');
+  $('pendEmpty').hidden=pend.length>0;$('pendN').hidden=!pend.length;$('pendN').textContent=pend.length;
+  document.title=(pend.length?`(${pend.length}) `:'')+'إشارة — لوحة التحكم';
+  $('done').innerHTML=done.map(s=>card(s,s=>`<button class="btn" data-act="pending" data-k="${esc(key(s))}">إرجاع للمراجعة</button>`)).join('')||'<p class="hint">لا شيء بعد.</p>';
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const [word,sign,kind]=b.dataset.k.split('|');b.disabled=true;
+  const q=`ishara_suggestions?word=eq.${encodeURIComponent(word)}&kind=eq.${kind}`+(sign?`&sign_id=eq.${encodeURIComponent(sign)}`:'&sign_id=is.null');
+  try{await api(q,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:b.dataset.act,reviewed_at:new Date().toISOString()})});await loadSug()}catch(err){alertBox(err.message);b.disabled=false}});
+function alertBox(t){$('pendEmpty').hidden=false;$('pendEmpty').textContent=t}
+
+let FB=[];
+async function loadFb(){FB=await api('ishara_feedback?select=*&order=created_at.desc');
+  const c=(k,v)=>FB.filter(f=>f[k]===v).length,devs=new Set(FB.map(f=>f.device_id||f.ip_hash)).size,nets=new Set(FB.map(f=>f.ip_hash).filter(Boolean)).size;
+  const bars=(k,vals)=>`<div class="bars">${vals.map(v=>{const n=c(k,v);return `<div class="bar"><span>${v}</span><i style="width:${FB.length?Math.max(2,n/FB.length*100):0}%"></i><span>${n}</span></div>`}).join('')}</div>`;
+  $('fbStats').innerHTML=`<div class="stat">عدد الآراء<br><b>${FB.length}</b><div class="hint">من ${devs} جهاز و${nets} شبكة مختلفة</div></div>
+  <div class="stat">هل فهمتني؟${bars('understand',['نعم','قليلاً','لا'])}</div><div class="stat">هل التجربة جيدة؟${bars('good',['جيدة','متوسطة','ضعيفة'])}</div>`;
+  $('fbRows').innerHTML=FB.map(f=>`<tr><td>${f.id}</td><td>${dt(f.created_at)}</td><td>${esc(f.understand||'—')}</td><td>${esc(f.good||'—')}</td><td>${device(f.user_agent)}</td><td>${esc((f.device_id||'').slice(0,8))}</td><td>${esc(f.ip_hash||'')}</td></tr>`).join('')||'<tr><td colspan="7">لا توجد آراء بعد.</td></tr>'}
+$('csv').onclick=()=>{const cols=['id','created_at','understand','good','device_id','user_agent','ip_hash'];
+  const csv='\ufeff'+[cols.join(','),...FB.map(f=>cols.map(k=>'"'+String(f[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='آراء-المجربين.csv';a.click()};
+
+async function start(){$('loginForm').hidden=true;$('panel').hidden=false;$('logout').hidden=false;
+  try{if(!Object.keys(SIGNS).length){const d=await fetch('lib.json').then(r=>r.json());d.signs.forEach(s=>SIGNS[s.id]={ar:s.ar,img:'frames/'+s.f[0]})}
+    await Promise.all([loadSug(),loadFb()])}catch(err){if(/401|403|الجلسة/.test(err.message)){logout();$('loginErr').textContent='سجّل الدخول من جديد.'}else alertBox('تعذّر التحميل: '+err.message)}}
+if(sess)start();
+setInterval(()=>{if(sess&&!document.hidden)loadSug().catch(()=>{})},60000);
+}
+</script>
+</body>
+</html>
